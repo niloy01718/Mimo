@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090c15">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mimo">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Mimo Message</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000'/%3E%3Crect x='15' y='19' width='12' height='22' rx='5' fill='%234fd1ff'/%3E%3Crect x='37' y='19' width='12' height='22' rx='5' fill='%234fd1ff'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Crect x='15' y='19' width='12' height='22' rx='5' fill='%234fd1ff'/%3E%3Crect x='37' y='19' width='12' height='22' rx='5' fill='%234fd1ff'/%3E%3C/svg%3E">
+<style>
+/* =====================================================================
+   Mimo Message - send messages to a Mimo desk buddy from anywhere.
+   ONE setting below: DB = your Firebase Realtime Database address (CLOUD_SETUP.md, step 4).
+   ===================================================================== */
+:root{--bg:#090c15;--card:#121829;--card2:#1a2238;--line:#232b45;--tx:#eef1fb;--mu:#8d96b3;--ac:#4fd1ff;--ok:#3ddc84;--bad:#ff6b6b;--warn:#ffc145}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
+body{display:flex;justify-content:center}
+.app{width:100%;max-width:520px;min-height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:16px 18px calc(12px);position:sticky;top:0;background:rgba(9,12,21,.92);backdrop-filter:blur(10px);z-index:5;border-bottom:1px solid transparent}
+header.line{border-bottom-color:var(--line)}
+.logo{width:40px;height:40px;border-radius:12px;background:#000;display:flex;gap:6px;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 0 1px var(--line)}
+.logo i{width:9px;height:15px;border-radius:4px;background:var(--ac);box-shadow:0 0 8px var(--ac);animation:blink 5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.12)}}
+.ht{flex:1;min-width:0}.ht b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht span{font-size:12.5px;color:var(--mu);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mu)}.dot.ok{background:var(--ok);box-shadow:0 0 6px var(--ok)}.dot.bad{background:var(--bad)}
+.ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.ib svg{width:20px;height:20px}
+main{flex:1;padding:8px 18px 18px;display:flex;flex-direction:column}
+h1{font-size:26px;margin:18px 0 6px}p.sub{color:var(--mu);margin:0 0 22px;line-height:1.5}
+label{display:block;font-size:13px;color:var(--mu);margin:0 0 6px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);outline:0;margin-bottom:16px}
+input:focus,textarea:focus{border-color:var(--ac)}
+#code{font:700 22px ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;text-transform:uppercase;text-align:center}
+.btn{width:100%;border:0;border-radius:14px;padding:15px;font:700 16px inherit;font-family:inherit;cursor:pointer;background:var(--ac);color:#04121b}
+.btn:disabled{opacity:.45;cursor:default}.btn.ghost{background:var(--card);color:var(--tx);border:1px solid var(--line);font-weight:600}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid #4a2530;font-weight:600}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:-6px 0 12px}
+.hint{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--mu);font-size:14px;line-height:1.5;margin-top:18px}
+.hint b{color:var(--tx)}
+/* chat */
+.list{flex:1;display:flex;flex-direction:column;gap:10px;padding:10px 0 14px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--mu);padding:30px 10px}
+.face{width:120px;height:86px;border-radius:26px;background:#000;display:flex;gap:16px;align-items:center;justify-content:center;margin-bottom:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(79,209,255,.12)}
+.face i{width:24px;height:38px;border-radius:10px;background:var(--ac);box-shadow:0 0 14px var(--ac);animation:blink 4s infinite}
+.msg{align-self:flex-end;max-width:84%;background:linear-gradient(160deg,#1f6f93,#17577a);border-radius:18px 18px 6px 18px;padding:10px 14px 8px;word-wrap:break-word;animation:pop .25s ease-out}
+@keyframes pop{from{transform:translateY(8px) scale(.97);opacity:0}}
+.msg .t{font-size:16px;line-height:1.4;white-space:pre-wrap}
+.msg .m{font-size:11.5px;color:#bfe9ff;opacity:.85;text-align:right;margin-top:4px;display:flex;justify-content:flex-end;gap:6px;align-items:center}
+.msg .m.seen{color:#9ff7c5;opacity:1}.msg .m.fail{color:#ffb3b3;opacity:1}
+.day{align-self:center;font-size:12px;color:var(--mu);background:var(--card);padding:4px 10px;border-radius:20px;margin:6px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:30px;padding:8px 13px;font:600 13.5px inherit;font-family:inherit;cursor:pointer}
+.composer{position:sticky;bottom:0;background:var(--bg);padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
+.cbox{display:flex;gap:8px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 6px 6px 14px}
+.cbox:focus-within{border-color:var(--ac)}
+.cbox textarea{border:0;background:transparent;padding:9px 0;margin:0;resize:none;max-height:120px;min-height:22px;line-height:1.35}
+.send{width:44px;height:44px;border-radius:15px;border:0;background:var(--ac);color:#04121b;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.send:disabled{opacity:.35}.send svg{width:22px;height:22px}
+.cinfo{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);padding:6px 6px 0}
+.cinfo .w{color:var(--warn)}
+/* sheet */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20;align-items:flex-end;justify-content:center}
+.veil.on{display:flex}
+.sheet{width:100%;max-width:520px;background:#0f1424;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{margin:0 0 14px;font-size:18px}
+.mimo{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer;background:var(--card)}
+.mimo.cur{border-color:var(--ac)}.mimo b{display:block}.mimo span{font:12px ui-monospace,Menlo,monospace;color:var(--mu)}
+.mimo .logo{width:34px;height:34px;border-radius:10px}.mimo .logo i{width:7px;height:12px}
+.row{display:flex;gap:8px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#e9eefb;color:#0b1020;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header id="hdr">
+    <div class="logo"><i></i><i></i></div>
+    <div class="ht"><b id="hName">Mimo Message</b><span id="hSub">Messages to your desk buddy</span></div>
+    <button class="ib hide" id="menuBtn" aria-label="Menu" onclick="openMenu()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+
+  <!-- not configured -->
+  <main id="vSetup" class="hide">
+    <h1>Almost ready</h1>
+    <p class="sub">This page is not connected to a database yet. Open <b>index.html</b>, put your Firebase address in <b>const DB = "https://mimo-message-default-rtdb.asia-southeast1.firebasedatabase.app/"</b> and upload it again. (Guide: CLOUD_SETUP.md, step 4.)</p>
+  </main>
+
+  <!-- add a Mimo -->
+  <main id="vAdd" class="hide">
+    <h1>Add your Mimo</h1>
+    <p class="sub">Type the code of the Mimo you want to send messages to. You only do this once.</p>
+    <label for="code">Mimo code</label>
+    <input id="code" maxlength="14" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+    <label for="mname">Name for this Mimo</label>
+    <input id="mname" maxlength="24" placeholder="e.g. Niloy's Mimo">
+    <label for="me">Your name (Mimo shows it)</label>
+    <input id="me" maxlength="16" placeholder="e.g. Ammu">
+    <div class="err" id="addErr"></div>
+    <button class="btn" id="addBtn" onclick="addMimo()">Add Mimo</button>
+    <button class="btn ghost hide" id="addCancel" style="margin-top:10px" onclick="show('chat')">Cancel</button>
+    <div class="hint">Where is the code? In Mimo's web app: <b>Home &rarr; Mimo Message</b>. Or tap <b>Show QR on Mimo</b> there and scan the QR code on Mimo's screen with your phone camera.</div>
+  </main>
+
+  <!-- chat -->
+  <main id="vChat" class="hide">
+    <div class="list" id="list"></div>
+    <div class="composer">
+      <div class="chips" id="chips"></div>
+      <div class="cbox">
+        <textarea id="txt" rows="1" maxlength="100" placeholder="Write to Mimo..." oninput="typed()" onkeydown="if(event.key=='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"></textarea>
+        <button class="send" id="sendBtn" onclick="sendMsg()" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15.5 12 3.4 13.8z"/></svg></button>
+      </div>
+      <div class="cinfo"><span id="warn">English letters only - write Banglish, e.g. "Khete esho"</span><span id="cnt">0/100</span></div>
+    </div>
+  </main>
+</div>
+
+<!-- menu sheet -->
+<div class="veil" id="veil" onclick="if(event.target==this)closeMenu()">
+  <div class="sheet">
+    <h3>Your Mimos</h3>
+    <div id="mimoList"></div>
+    <button class="btn ghost" onclick="closeMenu();openAdd()">+ Add another Mimo</button>
+    <h3 style="margin-top:24px">Settings</h3>
+    <label for="setMe">Your name (Mimo shows it)</label>
+    <input id="setMe" maxlength="16" placeholder="e.g. Ammu">
+    <label for="setName">Name for this Mimo</label>
+    <input id="setName" maxlength="24">
+    <div class="row"><button class="btn" onclick="saveSettings()">Save</button></div>
+    <div class="row"><button class="btn danger" onclick="removeMimo()">Remove this Mimo from my phone</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== the only setting: your Firebase Realtime Database address (no "/" at the end) =====
+const DB = "";   // e.g. "https://mimo-12345-default-rtdb.asia-southeast1.firebasedatabase.app"
+
+const ABC = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const QUICK = ["Miss you! <3", "Khete esho!", "Pani kheyecho?", "Good night!", "Ami ashchi!", "Call me please", "Proud of you!", "Hug dilam!"];
+const $ = s => document.querySelector(s);
+let st = load(), view = "", seenTimer = 0, lastSend = 0;
+
+function load() { try { return Object.assign({ me: "", mimos: [], cur: "", sent: {} }, JSON.parse(localStorage.getItem("mimoMsg") || "{}")); } catch (e) { return { me: "", mimos: [], cur: "", sent: {} }; } }
+function save() { try { localStorage.setItem("mimoMsg", JSON.stringify(st)); } catch (e) {} }
+function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 2200); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+// "k7p3x9-qdab 2c" -> "K7P3X9QDAB2C" (letters that look alike are fixed: O->0 is not used, so O/0 -> ignored)
+function cleanCode(s) { return String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/[01IOL]/g, ""); }
+function pretty(c) { return c.length == 12 ? c.slice(0, 4) + "-" + c.slice(4, 8) + "-" + c.slice(8) : c; }
+function validCode(c) { return c.length == 12 && [...c].every(ch => ABC.includes(ch)); }
+function cur() { return st.mimos.find(m => m.code == st.cur); }
+function db(path) { return DB.replace(/\/+$/, "") + path; }
+async function api(method, path, body) {
+  const r = await fetch(db(path), { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error(r.status == 401 || r.status == 403 ? "rules" : "net " + r.status);
+  return r.json();
+}
+
+function show(v) {
+  view = v;
+  ["Setup", "Add", "Chat"].forEach(n => $("#v" + n).classList.toggle("hide", n.toLowerCase() != v));
+  $("#menuBtn").classList.toggle("hide", v != "chat");
+  $("#hdr").classList.toggle("line", v == "chat");
+  $("#addCancel").classList.toggle("hide", !st.mimos.length);
+  const m = cur();
+  if (v == "chat" && m) { $("#hName").textContent = m.name || "Mimo"; status("Checking...", ""); renderList(); checkInfo(); seenLoop(); }
+  else { $("#hName").textContent = "Mimo Message"; $("#hSub").textContent = "Messages to your desk buddy"; }
+}
+function status(t, cls) { $("#hSub").innerHTML = '<i class="dot ' + (cls || "") + '"></i>' + esc(t); }
+async function checkInfo() {
+  const m = cur(); if (!m) return;
+  try {
+    const i = await api("GET", "/m/" + m.code + "/info.json");
+    if (st.cur != m.code) return;
+    if (i) status("Ready for messages", "ok"); else status("This Mimo has not connected yet", "bad");
+  } catch (e) { status(e.message == "rules" ? "Database rules block this page" : "No internet?", "bad"); }
+}
+
+// ---------- add a Mimo ----------
+function openAdd(code) {
+  $("#code").value = code ? pretty(code) : "";
+  $("#mname").value = ""; $("#me").value = st.me || ""; $("#addErr").textContent = "";
+  show("add");
+  if (!code) setTimeout(() => $("#code").focus(), 50); else $("#mname").focus();
+}
+$("#code").addEventListener("input", e => {
+  const c = cleanCode(e.target.value).slice(0, 12);
+  e.target.value = c.replace(/(.{4})(?=.)/g, "$1-");
+});
+async function addMimo() {
+  const code = cleanCode($("#code").value), err = $("#addErr");
+  const name = $("#mname").value.trim() || "My Mimo", me = $("#me").value.trim();
+  if (!validCode(code)) { err.textContent = "The code has 12 letters/numbers, like K7P3-X9QD-AB2C."; return; }
+  if (!asciiOk(me)) { err.textContent = "Use English letters in your name."; return; }
+  $("#addBtn").disabled = true; err.textContent = "";
+  try {
+    const i = await api("GET", "/m/" + code + "/info.json");
+    if (!i) { err.textContent = "No Mimo found with this code. Check the code, and that Mimo is on WiFi (it connects once at start)."; return; }
+    if (!st.mimos.some(m => m.code == code)) st.mimos.push({ code, name });
+    st.cur = code; st.me = me; save();
+    toast("Mimo added!"); show("chat");
+  } catch (e) { err.textContent = e.message == "rules" ? "The database rules block this page (CLOUD_SETUP.md, step 3)." : "No internet connection - try again."; }
+  finally { $("#addBtn").disabled = false; }
+}
+
+// ---------- chat ----------
+function asciiOk(s) { return /^[\x20-\x7E]*$/.test(s); }
+function fixText(s) { return s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/…/g, "...").replace(/\s+/g, " "); }
+function typed() {
+  const t = $("#txt"), v = fixText(t.value);
+  if (v != t.value.replace(/\s+/g, " ")) t.value = v;
+  t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight) + "px";
+  const ok = asciiOk(v), w = $("#warn");
+  w.className = ok ? "" : "w";
+  w.textContent = ok ? 'English letters only - write Banglish, e.g. "Khete esho"' : "Mimo can't show Bangla letters or emoji - please use English letters";
+  $("#cnt").textContent = v.length + "/100";
+  $("#sendBtn").disabled = !v.trim() || !ok;
+}
+function fmtTime(ms) { return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+function fmtDay(ms) { const d = new Date(ms), n = new Date(); if (d.toDateString() == n.toDateString()) return "Today"; const y = new Date(n - 864e5); if (d.toDateString() == y.toDateString()) return "Yesterday"; return d.toLocaleDateString([], { day: "numeric", month: "short" }); }
+function renderList() {
+  const m = cur(), L = $("#list"), arr = (st.sent[m.code] || []);
+  if (!arr.length) {
+    L.innerHTML = '<div class="empty"><div class="face"><i></i><i></i></div><b style="color:var(--tx);font-size:18px">Say hi to ' + esc(m.name) + '!</b><p style="margin:8px 0 0;line-height:1.5">Your message pops up on Mimo\'s screen. When Mimo is tapped you see <b style="color:var(--ok)">Seen</b> here.</p></div>';
+  } else {
+    let h = "", lastDay = "";
+    for (const x of arr) {
+      const d = fmtDay(x.at); if (d != lastDay) { h += '<div class="day">' + d + "</div>"; lastDay = d; }
+      const s = x.fail ? '<div class="m fail">Not sent - tap to retry</div>' : x.seen ? '<div class="m seen">' + fmtTime(x.at) + ' &middot; Seen &#10003;&#10003;</div>' : '<div class="m">' + fmtTime(x.at) + (x.id ? " &middot; Sent &#10003;" : " &middot; Sending...") + "</div>";
+      h += '<div class="msg"' + (x.fail ? ' onclick="retry(' + x.at + ')"' : "") + '><div class="t">' + esc(x.t) + "</div>" + s + "</div>";
+    }
+    L.innerHTML = h;
+  }
+  $("#chips").innerHTML = QUICK.map((q, i) => '<button class="chip" onclick="quick(' + i + ')">' + esc(q) + "</button>").join("");
+  requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
+}
+function quick(i) { const t = $("#txt"); t.value = QUICK[i]; typed(); t.focus(); }
+async function sendMsg(again) {
+  const m = cur(); if (!m) return;
+  const t = again ? again.t : fixText($("#txt").value).trim();
+  if (!t || !asciiOk(t)) return;
+  if (Date.now() - lastSend < 2500) { toast("Wait a moment..."); return; }
+  lastSend = Date.now();
+  const list = st.sent[m.code] = st.sent[m.code] || [];
+  const x = again || { t, at: Date.now() };
+  if (!again) { list.push(x); if (list.length > 60) list.splice(0, list.length - 60); $("#txt").value = ""; typed(); }
+  x.fail = false; save(); renderList();
+  try {
+    const r = await api("POST", "/m/" + m.code + "/in.json", { n: (st.me || "").slice(0, 16), t: t.slice(0, 100), ts: { ".sv": "timestamp" } });
+    x.id = r.name; save(); renderList(); seenLoop();
+  } catch (e) { x.fail = true; save(); renderList(); toast(e.message == "rules" ? "Blocked by database rules" : "No internet - not sent"); }
+}
+function retry(at) { const m = cur(), x = (st.sent[m.code] || []).find(v => v.at == at); if (x) sendMsg(x); }
+// "Seen": Mimo writes /seen/<id> when the message is tapped. Check while something is still unseen.
+function seenLoop() { clearTimeout(seenTimer); seenTimer = setTimeout(checkSeen, 4000); }
+async function checkSeen() {
+  const m = cur(); if (!m || view != "chat") return;
+  const open = (st.sent[m.code] || []).filter(x => x.id && !x.seen && Date.now() - x.at < 7 * 864e5);
+  if (!open.length) return;
+  if (!document.hidden) {
+    try {
+      const s = await api("GET", "/m/" + m.code + "/seen.json") || {};
+      let ch = false;
+      for (const x of open) if (s[x.id]) { x.seen = true; ch = true; api("DELETE", "/m/" + m.code + "/seen/" + x.id + ".json").catch(() => {}); }
+      if (ch) { save(); renderList(); }
+    } catch (e) {}
+  }
+  seenLoop();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && view == "chat") { checkSeen(); checkInfo(); } });
+
+// ---------- menu ----------
+function openMenu() {
+  const m = cur();
+  $("#mimoList").innerHTML = st.mimos.map(x => '<div class="mimo' + (x.code == st.cur ? " cur" : "") + '" onclick="pick(\'' + x.code + '\')"><div class="logo"><i></i><i></i></div><div><b>' + esc(x.name) + "</b><span>" + pretty(x.code) + "</span></div></div>").join("");
+  $("#setMe").value = st.me || ""; $("#setName").value = m ? m.name : "";
+  $("#veil").classList.add("on");
+}
+function closeMenu() { $("#veil").classList.remove("on"); }
+function pick(c) { st.cur = c; save(); closeMenu(); show("chat"); }
+function saveSettings() {
+  const me = $("#setMe").value.trim(), nm = $("#setName").value.trim(), m = cur();
+  if (!asciiOk(me) || !asciiOk(nm)) { toast("Use English letters"); return; }
+  st.me = me; if (m && nm) m.name = nm; save(); closeMenu(); show("chat"); toast("Saved");
+}
+function removeMimo() {
+  const m = cur(); if (!m || !confirm("Remove " + m.name + " from this phone?")) return;
+  st.mimos = st.mimos.filter(x => x.code != m.code); delete st.sent[m.code];
+  st.cur = st.mimos.length ? st.mimos[0].code : ""; save(); closeMenu();
+  st.mimos.length ? show("chat") : openAdd();
+}
+
+// ---------- start ----------
+(function start() {
+  if (!DB) { show("setup"); return; }
+  const qc = cleanCode(new URLSearchParams(location.search).get("c"));
+  if (qc) history.replaceState(null, "", location.pathname);
+  if (validCode(qc)) {
+    if (st.mimos.some(m => m.code == qc)) { st.cur = qc; save(); show("chat"); }
+    else openAdd(qc);
+    return;
+  }
+  if (st.mimos.length) { if (!cur()) st.cur = st.mimos[0].code; show("chat"); } else openAdd();
+})();
+</script>
+</body>
+</html>
